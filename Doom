@@ -1,0 +1,1001 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Doom Style - Grenade & Free Respawn Update</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+            -webkit-user-select: none;
+            touch-action: none;
+        }
+        body {
+            background-color: #111;
+            color: #fff;
+            font-family: monospace;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100vh;
+            width: 100vw;
+        }
+        #game-container {
+            position: relative;
+            width: 100%;
+            max-width: 640px;
+            aspect-ratio: 4 / 3;
+            border: 2px solid #555;
+            background: #000;
+        }
+        canvas {
+            width: 100%;
+            height: 100%;
+            display: block;
+        }
+        
+        #start-screen {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: radial-gradient(circle, #2a0000 0%, #000000 100%);
+            z-index: 30;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 25px;
+            border: 2px solid #555;
+        }
+        #start-screen h1 {
+            color: #ff2222;
+            font-size: 36px;
+            text-shadow: 3px 3px 0px #000;
+            letter-spacing: 2px;
+            text-align: center;
+        }
+        #start-btn {
+            background: #ffcc00;
+            color: #000;
+            border: 3px solid #fff;
+            padding: 12px 35px;
+            font-size: 20px;
+            font-weight: bold;
+            border-radius: 8px;
+            cursor: pointer;
+            box-shadow: 0px 0px 15px rgba(255, 204, 0, 0.4);
+            transition: transform 0.1s;
+        }
+        #start-btn:active {
+            transform: scale(0.95);
+            background: #ddaa00;
+        }
+
+        #ui {
+            position: absolute;
+            bottom: 5px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 14px;
+            color: #ff3333;
+            text-shadow: 1px 1px #000;
+            pointer-events: none;
+            display: flex;
+            gap: 20px;
+            background: rgba(0,0,0,0.6);
+            padding: 3px 10px;
+            border-radius: 5px;
+        }
+        #menu-btn {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            background: rgba(0, 0, 0, 0.7);
+            border: 2px solid #ffcc00;
+            color: #ffcc00;
+            padding: 6px 12px;
+            font-weight: bold;
+            border-radius: 5px;
+            cursor: pointer;
+            z-index: 10;
+        }
+        
+        #menu-overlay {
+            display: none;
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0, 0, 0, 0.9);
+            z-index: 20;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+        }
+        #menu-overlay h2 {
+            color: #ffcc00;
+        }
+        
+        .carousel-container {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 15px;
+            width: 90%;
+        }
+        .carousel-btn {
+            background: #ffcc00;
+            color: #000;
+            border: none;
+            font-size: 20px;
+            font-weight: bold;
+            width: 35px;
+            height: 35px;
+            border-radius: 50%;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .carousel-btn:active {
+            background: #ffaa00;
+        }
+        .shop-window {
+            width: 180px;
+            overflow: hidden;
+            display: flex;
+            justify-content: center;
+        }
+        .shop-item {
+            background: #222;
+            border: 2px solid #555;
+            padding: 15px;
+            border-radius: 8px;
+            text-align: center;
+            width: 180px;
+            min-height: 140px;
+            display: none;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+        .shop-item.active {
+            display: flex;
+        }
+        
+        .shop-btn {
+            background: #008800;
+            border: none;
+            color: white;
+            padding: 6px 12px;
+            font-weight: bold;
+            margin-top: 8px;
+            border-radius: 4px;
+            cursor: pointer;
+            width: 100%;
+        }
+        .shop-btn:disabled {
+            background: #444;
+            color: #888;
+            cursor: not-allowed;
+        }
+        #close-menu-btn {
+            background: #888;
+            border: none;
+            color: black;
+            padding: 8px 20px;
+            font-weight: bold;
+            border-radius: 4px;
+            cursor: pointer;
+            margin-top: 5px;
+        }
+        .controls {
+            position: absolute;
+            bottom: 15px;
+            width: 100%;
+            display: flex;
+            justify-content: space-between;
+            padding: 0 20px;
+            pointer-events: none;
+        }
+        .btn-group {
+            display: grid;
+            grid-template-columns: repeat(3, 50px);
+            grid-template-rows: repeat(2, 50px);
+            gap: 5px;
+            pointer-events: auto;
+        }
+        .btn {
+            background: rgba(255, 255, 255, 0.2);
+            border: 2px solid rgba(255, 255, 255, 0.4);
+            border-radius: 10px;
+            color: white;
+            font-size: 18px;
+            font-weight: bold;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .btn:active {
+            background: rgba(255, 0, 0, 0.4);
+        }
+        #move-group { grid-template-areas: ". up ." "left down right"; }
+        #rot-group { grid-template-columns: repeat(2, 55px); grid-template-areas: "rotL rotR"; align-items: end; }
+        #crosshair { position: absolute; top: 50%; left: 50%; width: 6px; height: 6px; transform: translate(-50%, -50%); pointer-events: none; background: rgba(255, 0, 0, 0.7); border-radius: 50%; }
+    </style>
+</head>
+<body>
+
+    <div id="game-container">
+        <div id="start-screen">
+            <h1>STICKMAN DOOM</h1>
+            <button id="start-btn">ИГРАТЬ</button>
+        </div>
+
+        <div id="menu-btn">МЕНЮ</div>
+
+        <div id="menu-overlay">
+            <h2>ОРУЖЕЙНАЯ И МАГАЗИН</h2>
+            <div style="margin-bottom: 5px;">Ваши монеты: <span id="shop-coins" style="color: #ffcc00; font-weight: bold;">0</span> 💰</div>
+            
+            <div class="carousel-container">
+                <button class="carousel-btn" id="prev-item-btn">◀</button>
+                
+                <div class="shop-window">
+                    <div class="shop-item active">
+                        <div>
+                            <div style="font-weight: bold; color: #ff5555;">Аптечка</div>
+                            <div style="font-size: 11px; color: #aaa; margin: 4px 0;">Восстанавливает +10 HP</div>
+                        </div>
+                        <div>
+                            <div style="color: #ffcc00; font-size: 13px;">Цена: 1 монета</div>
+                            <button class="shop-btn" id="buy-medkit-btn">КУПИТЬ</button>
+                        </div>
+                    </div>
+
+                    <div class="shop-item">
+                        <div>
+                            <div style="font-weight: bold; color: #55ff55;">Тяжелая броня</div>
+                            <div style="font-size: 11px; color: #aaa; margin: 4px 0;">Дает +50 к здоровью</div>
+                        </div>
+                        <div>
+                            <div style="color: #ffcc00; font-size: 13px;">Цена: 2 монеты</div>
+                            <button class="shop-btn" id="buy-armor-btn">КУПИТЬ</button>
+                        </div>
+                    </div>
+
+                    <div class="shop-item">
+                        <div>
+                            <div style="font-weight: bold; color: #ffaa55;">Гранаты</div>
+                            <div style="font-size: 11px; color: #aaa; margin: 4px 0;">Взрывается и уничтожает толпы врагов!</div>
+                        </div>
+                        <div>
+                            <div style="color: #ffcc00; font-size: 13px;" id="grenade-cost-text">Цена: 1 монета</div>
+                            <button class="shop-btn" id="buy-grenade-btn">КУПИТЬ</button>
+                        </div>
+                    </div>
+
+                    <div class="shop-item">
+                        <div>
+                            <div style="font-weight: bold; color: #55ccff;">Автомат</div>
+                            <div style="font-size: 11px; color: #aaa; margin: 4px 0;">Бешеная скорострельность (зажим)</div>
+                        </div>
+                        <div>
+                            <div style="color: #ffcc00; font-size: 13px;" id="rifle-cost-text">Цена: 5 монет</div>
+                            <button class="shop-btn" id="buy-rifle-btn">КУПИТЬ</button>
+                        </div>
+                    </div>
+
+                    <div class="shop-item">
+                        <div>
+                            <div style="font-weight: bold; color: #55ffff;">Авто-Лазер</div>
+                            <div style="font-size: 11px; color: #aaa; margin: 4px 0;">Сам стреляет синим огнем при виде монстра!</div>
+                        </div>
+                        <div>
+                            <div style="color: #ffcc00; font-size: 13px;" id="laser-cost-text">Цена: 15 монет</div>
+                            <button class="shop-btn" id="buy-laser-btn">КУПИТЬ</button>
+                        </div>
+                    </div>
+
+                    <div class="shop-item">
+                        <div>
+                            <div style="font-weight: bold; color: #e555ff;">Возрождение</div>
+                            <div style="font-size: 11px; color: #aaa; margin: 4px 0;">Воскресает вас в безопасной зоне</div>
+                        </div>
+                        <div>
+                            <div style="color: #55ff55; font-size: 13px;">БЕСПЛАТНО</div>
+                            <button class="shop-btn" id="buy-respawn-btn">ВОСКРЕСНУТЬ</button>
+                        </div>
+                    </div>
+                </div>
+
+                <button class="carousel-btn" id="next-item-btn">▶</button>
+            </div>
+            
+            <button id="close-menu-btn">ВЕРНУТЬСЯ В БОЙ</button>
+        </div>
+
+        <canvas id="gameCanvas" width="320" height="240"></canvas>
+        <div id="crosshair"></div>
+        <div id="ui">
+            <div>HEALTH: <span id="hp">100%</span></div>
+            <div>WEAPON: <span id="weapon-hud" style="color:#e555ff">SHOTGUN</span></div>
+            <div>COINS: <span id="coins-hud" style="color:#ffcc00">0</span> 💰</div>
+            <div>MONSTERS: <span id="enemy-count">3</span></div>
+        </div>
+
+        <div class="controls">
+            <div class="btn-group" id="move-group">
+                <div class="btn" style="grid-area: up;" id="btn-up">↑</div>
+                <div class="btn" style="grid-area: left;" id="btn-left">←</div>
+                <div class="btn" style="grid-area: down;" id="btn-down">↓</div>
+                <div class="btn" style="grid-area: right;" id="btn-right">→</div>
+            </div>
+            <div class="btn-group" id="rot-group">
+                <div class="btn" style="grid-area: rotL;" id="btn-rotL">Q</div>
+                <div class="btn" style="grid-area: rotR;" id="btn-rotR">E</div>
+            </div>
+        </div>
+    </div>
+
+<script>
+const canvas = document.getElementById("gameCanvas");
+const ctx = canvas.getContext("2d");
+
+const mapWidth = 16;
+const mapHeight = 16;
+const map = [
+    1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,
+    1,0,0,0,0,0,1,0,0,0,0,0,0,0,0,1,
+    1,0,1,1,0,0,1,0,1,1,1,1,0,1,0,1,
+    1,0,1,0,0,0,0,0,1,0,0,1,0,1,0,1,
+    1,0,1,0,1,1,1,1,1,0,0,1,0,1,0,1,
+    1,0,0,0,1,0,0,0,0,0,0,0,0,1,0,1,
+    1,0,1,0,1,0,1,1,1,1,1,1,0,1,0,1,
+    1,0,1,0,1,0,1,0,0,0,0,1,0,0,0,1,
+    1,0,1,0,1,0,1,0,1,1,0,1,1,1,0,1,
+    1,0,1,0,0,0,1,0,1,0,0,0,0,1,0,1,
+    1,0,1,1,1,1,1,0,1,1,1,1,0,1,0,1,
+    1,0,0,0,0,0,0,0,0,0,0,1,0,1,0,1,
+    1,1,1,1,1,1,0,1,1,1,0,1,0,1,0,1,
+    1,0,0,0,0,1,0,1,0,0,0,1,0,0,0,1,
+    1,0,1,1,0,0,0,1,0,1,0,0,0,1,0,1,
+    1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1
+];
+
+let isPaused = true;
+let gameStarted = false; 
+let coins = 0;
+
+let playerX = 3.5;
+let playerY = 3.5;
+let playerAngle = 0;
+let playerHP = 100;
+let currentWeapon = "SHOTGUN"; 
+
+let dirX = 1.0, dirY = 0.0; 
+let planeX = 0.0, planeY = 0.66; 
+
+let walkCycle = 0;
+let camYOffset = 0; 
+
+let enemies = [
+    { x: 14.5, y: 1.5, hp: 1, dead: false, attackAnim: 0 },
+    { x: 1.5, y: 14.5, hp: 1, dead: false, attackAnim: 0 },
+    { x: 10.5, y: 9.5, hp: 1, dead: false, attackAnim: 0 }
+];
+
+let medkits = [
+    { x: 1.5, y: 1.5, active: true },
+    { x: 10.5, y: 3.5, active: true },
+    { x: 14.5, y: 7.5, active: true },
+    { x: 4.5, y: 11.5, active: true }
+];
+
+// Переменные для гранаты
+let activeGrenade = null; // {x, y, dx, dy, timer}
+let grenadeExplosion = null; // {x, y, timer}
+
+const numRays = canvas.width;
+let zBuffer = new Array(numRays);
+
+let shootTimer = 0;
+let isShooting = false;
+let triggerHeld = false; 
+
+const input = { forward: false, backward: false, strafeLeft: false, strafeRight: false, rotLeft: false, rotRight: false };
+
+const startScreen = document.getElementById("start-screen");
+const startBtn = document.getElementById("start-btn");
+const menuBtn = document.getElementById("menu-btn");
+const menuOverlay = document.getElementById("menu-overlay");
+const closeMenuBtn = document.getElementById("close-menu-btn");
+const buyMedkitBtn = document.getElementById("buy-medkit-btn");
+const buyArmorBtn = document.getElementById("buy-armor-btn");
+const buyGrenadeBtn = document.getElementById("buy-grenade-btn");
+const buyRifleBtn = document.getElementById("buy-rifle-btn");
+const buyLaserBtn = document.getElementById("buy-laser-btn");
+const buyRespawnBtn = document.getElementById("buy-respawn-btn");
+const shopCoinsText = document.getElementById("shop-coins");
+const coinsHud = document.getElementById("coins-hud");
+const weaponHud = document.getElementById("weapon-hud");
+const rifleCostText = document.getElementById("rifle-cost-text");
+const laserCostText = document.getElementById("laser-cost-text");
+const grenadeCostText = document.getElementById("grenade-cost-text");
+
+let unlockedWeapons = { SHOTGUN: true, GRENADE: false, RIFLE: false, LASER: false };
+
+startBtn.addEventListener("click", () => {
+    startScreen.style.display = "none";
+    gameStarted = true;
+    isPaused = false;
+});
+
+const shopItems = document.querySelectorAll(".shop-item");
+let currentItemIndex = 0;
+
+document.getElementById("next-item-btn").addEventListener("click", () => {
+    shopItems[currentItemIndex].classList.remove("active");
+    currentItemIndex = (currentItemIndex + 1) % shopItems.length;
+    shopItems[currentItemIndex].classList.add("active");
+});
+
+document.getElementById("prev-item-btn").addEventListener("click", () => {
+    shopItems[currentItemIndex].classList.remove("active");
+    currentItemIndex = (currentItemIndex - 1 + shopItems.length) % shopItems.length;
+    shopItems[currentItemIndex].classList.add("active");
+});
+
+menuBtn.addEventListener("click", () => {
+    if (!gameStarted) return;
+    isPaused = true;
+    updateShopUI();
+    menuOverlay.style.display = "flex";
+});
+
+closeMenuBtn.addEventListener("click", () => {
+    menuOverlay.style.display = "none";
+    isPaused = false;
+});
+
+buyMedkitBtn.addEventListener("click", () => {
+    if (coins >= 1 && playerHP > 0) {
+        coins -= 1; playerHP += 10; updateShopUI();
+    }
+});
+
+buyArmorBtn.addEventListener("click", () => {
+    if (coins >= 2 && playerHP > 0) {
+        coins -= 2; playerHP += 50; updateShopUI();
+    }
+});
+
+buyGrenadeBtn.addEventListener("click", () => {
+    if (coins >= 1 && !unlockedWeapons.GRENADE && playerHP > 0) {
+        coins -= 1;
+        unlockedWeapons.GRENADE = true;
+        currentWeapon = "GRENADE";
+        weaponHud.innerText = "GRENADE";
+        weaponHud.style.color = "#ffaa55";
+        updateShopUI();
+    }
+});
+
+buyRifleBtn.addEventListener("click", () => {
+    if (coins >= 5 && !unlockedWeapons.RIFLE && playerHP > 0) {
+        coins -= 5;
+        unlockedWeapons.RIFLE = true;
+        currentWeapon = "RIFLE";
+        weaponHud.innerText = "RIFLE";
+        weaponHud.style.color = "#55ccff";
+        updateShopUI();
+    }
+});
+
+buyLaserBtn.addEventListener("click", () => {
+    if (coins >= 15 && !unlockedWeapons.LASER && playerHP > 0) {
+        coins -= 15;
+        unlockedWeapons.LASER = true;
+        currentWeapon = "LASER";
+        weaponHud.innerText = "AUTO-LASER";
+        weaponHud.style.color = "#55ffff";
+        updateShopUI();
+    }
+});
+
+// БЕСПЛАТНОЕ ВОЗРОЖДЕНИЕ
+buyRespawnBtn.addEventListener("click", () => {
+    if (playerHP <= 0) {
+        playerHP = 100; 
+        playerX = 3.5;
+        playerY = 3.5; // Сброс позиции в безопасное начало
+        updateShopUI();
+        enemies.forEach(enemy => {
+            let spawnPoints = [{x:14.5, y:1.5}, {x:1.5, y:14.5}, {x:10.5, y:9.5}];
+            let pt = spawnPoints[Math.floor(Math.random() * spawnPoints.length)];
+            enemy.x = pt.x; enemy.y = pt.y; enemy.dead = false;
+        });
+        medkits.forEach(m => m.active = true);
+        menuOverlay.style.display = "none";
+        isPaused = false;
+    }
+});
+
+function updateShopUI() {
+    shopCoinsText.innerText = coins;
+    coinsHud.innerText = coins;
+    
+    let isDead = playerHP <= 0;
+    buyMedkitBtn.disabled = coins < 1 || isDead;
+    buyArmorBtn.disabled = coins < 2 || isDead;
+    
+    if (unlockedWeapons.GRENADE) {
+        buyGrenadeBtn.disabled = true; buyGrenadeBtn.innerText = "КУПЛЕНО"; grenadeCostText.innerText = "В арсенале";
+    } else {
+        buyGrenadeBtn.disabled = coins < 1 || isDead;
+    }
+
+    if (unlockedWeapons.RIFLE) {
+        buyRifleBtn.disabled = true; buyRifleBtn.innerText = "КУПЛЕНО"; rifleCostText.innerText = "В арсенале";
+    } else {
+        buyRifleBtn.disabled = coins < 5 || isDead;
+    }
+
+    if (unlockedWeapons.LASER) {
+        buyLaserBtn.disabled = true; buyLaserBtn.innerText = "КУПЛЕНО"; laserCostText.innerText = "В арсенале";
+    } else {
+        buyLaserBtn.disabled = coins < 15 || isDead;
+    }
+
+    // Доступно бесплатно всегда, когда умер
+    buyRespawnBtn.disabled = !isDead;
+    document.getElementById("hp").innerText = Math.floor(playerHP) + "%";
+}
+
+window.addEventListener('keydown', e => {
+    if (isPaused) return;
+    handleKey(e.code, true);
+    if (e.code === 'Space') { triggerHeld = true; shoot(); }
+});
+window.addEventListener('keyup', e => {
+    handleKey(e.code, false);
+    if (e.code === 'Space') triggerHeld = false;
+});
+
+canvas.addEventListener('mousedown', () => { if(!isPaused) { triggerHeld = true; shoot(); } });
+window.addEventListener('mouseup', () => triggerHeld = false);
+
+canvas.addEventListener('touchstart', (e) => {
+    if (isPaused) return;
+    if (!e.target.classList.contains('btn') && e.target.id !== "menu-btn") { triggerHeld = true; shoot(); }
+});
+window.addEventListener('touchend', () => triggerHeld = false);
+
+function handleKey(code, isPressed) {
+    if (code === 'KeyW' || code === 'ArrowUp') input.forward = isPressed;
+    if (code === 'KeyS' || code === 'ArrowDown') input.backward = isPressed;
+    if (code === 'KeyA') input.strafeLeft = isPressed;
+    if (code === 'KeyD') input.strafeRight = isPressed;
+    if (code === 'KeyQ' || code === 'ArrowLeft') input.rotLeft = isPressed;
+    if (code === 'KeyE' || code === 'ArrowRight') input.rotRight = isPressed;
+}
+
+function bindTouch(elementId, inputProperty) {
+    const btn = document.getElementById(elementId);
+    btn.addEventListener('touchstart', (e) => { e.preventDefault(); if(!isPaused) input[inputProperty] = true; });
+    btn.addEventListener('touchend', (e) => { e.preventDefault(); input[inputProperty] = false; });
+    btn.addEventListener('touchcancel', (e) => { e.preventDefault(); input[inputProperty] = false; });
+}
+bindTouch('btn-up', 'forward'); bindTouch('btn-down', 'backward');
+bindTouch('btn-left', 'strafeLeft'); bindTouch('btn-right', 'strafeRight');
+bindTouch('btn-rotL', 'rotLeft'); bindTouch('btn-rotR', 'rotRight');
+
+function killEnemy(enemy) {
+    enemy.dead = true;
+    coins += 1;
+    coinsHud.innerText = coins;
+    
+    setTimeout(() => {
+        let spawnPoints = [{x:14.5, y:1.5}, {x:1.5, y:14.5}, {x:10.5, y:9.5}];
+        let pt = spawnPoints[Math.floor(Math.random() * spawnPoints.length)];
+        enemy.x = pt.x; enemy.y = pt.y;
+        enemy.dead = false; enemy.hp = 1;
+    }, 4000);
+}
+
+function shoot() {
+    if (isShooting || playerHP <= 0) return;
+
+    // МЕХАНИКА БРОСКА ГРАНАТЫ
+    if (currentWeapon === "GRENADE") {
+        if (activeGrenade) return; // Нельзя кинуть вторую, пока летит первая
+        isShooting = true;
+        shootTimer = 0;
+        activeGrenade = {
+            x: playerX,
+            y: playerY,
+            dx: dirX * 0.15,
+            dy: dirY * 0.15,
+            timer: 35 // Время полета до взрыва
+        };
+        return;
+    }
+
+    isShooting = true;
+    shootTimer = 0;
+
+    enemies.forEach(enemy => {
+        if (enemy.dead) return;
+        let ex = enemy.x - playerX;
+        let ey = enemy.y - playerY;
+        
+        let angleToEnemy = Math.atan2(ey, ex) - playerAngle;
+        while (angleToEnemy < -Math.PI) angleToEnemy += Math.PI * 2;
+        while (angleToEnemy > Math.PI) angleToEnemy -= Math.PI * 2;
+
+        if (Math.abs(angleToEnemy) < 0.18) {
+            let dist = Math.sqrt(ex*ex + ey*ey);
+            if (dist < zBuffer[Math.floor(numRays/2)]) {
+                killEnemy(enemy);
+            }
+        }
+    });
+}
+
+function checkAutoTarget() {
+    if (currentWeapon !== "LASER" || playerHP <= 0 || isShooting) return;
+
+    for (let i = 0; i < enemies.length; i++) {
+        let enemy = enemies[i];
+        if (enemy.dead) continue;
+
+        let ex = enemy.x - playerX;
+        let ey = enemy.y - playerY;
+        let dist = Math.sqrt(ex*ex + ey*ey);
+
+        let angleToEnemy = Math.atan2(ey, ex) - playerAngle;
+        while (angleToEnemy < -Math.PI) angleToEnemy += Math.PI * 2;
+        while (angleToEnemy > Math.PI) angleToEnemy -= Math.PI * 2;
+
+        if (Math.abs(angleToEnemy) < 0.22) {
+            if (dist < zBuffer[Math.floor(numRays / 2)] + 0.5) {
+                shoot();
+                break;
+            }
+        }
+    }
+}
+
+function explodeGrenade(gx, gy) {
+    grenadeExplosion = { x: gx, y: gy, timer: 10 }; // Таймер визуальной вспышки взрыва
+    
+    enemies.forEach(enemy => {
+        if (enemy.dead) return;
+        let edx = enemy.x - gx;
+        let edy = enemy.y - gy;
+        let distance = Math.sqrt(edx*edx + edy*edy);
+        
+        if (distance < 2.5) { // Радиус взрыва гранаты
+            killEnemy(enemy);
+        }
+    });
+}
+
+function update() {
+    if (playerHP <= 0 || isPaused) return;
+
+    const moveSpeed = 0.08; 
+    const rotSpeed = 0.04;
+    let isMoving = input.forward || input.backward || input.strafeLeft || input.strafeRight;
+
+    if (isMoving) {
+        walkCycle += 0.45; camYOffset = Math.sin(walkCycle) * 5.5;
+    } else {
+        camYOffset = Math.sign(camYOffset) * Math.max(0, Math.abs(camYOffset) - 1);
+    }
+
+    if (input.rotLeft) playerAngle -= rotSpeed;
+    if (input.rotRight) playerAngle += rotSpeed;
+    
+    dirX = Math.cos(playerAngle); dirY = Math.sin(playerAngle);
+    planeX = -Math.sin(playerAngle) * 0.66; planeY = Math.cos(playerAngle) * 0.66;
+
+    let moveX = 0; let moveY = 0;
+    if (input.forward) { moveX += dirX * moveSpeed; moveY += dirY * moveSpeed; }
+    if (input.backward) { moveX -= dirX * moveSpeed; moveY -= dirY * moveSpeed; }
+    if (input.strafeLeft) { moveX -= planeX * moveSpeed; moveY -= planeY * moveSpeed; }
+    if (input.strafeRight) { moveX += planeX * moveSpeed; moveY += planeY * moveSpeed; }
+
+    if (map[Math.floor(playerY) * mapWidth + Math.floor(playerX + moveX * 2.5)] !== 1) playerX += moveX;
+    if (map[Math.floor(playerY + moveY * 2.5) * mapWidth + Math.floor(playerX)] !== 1) playerY += moveY;
+
+    // Обновление летящей гранаты
+    if (activeGrenade) {
+        activeGrenade.timer--;
+        let nextX = activeGrenade.x + activeGrenade.dx;
+        let nextY = activeGrenade.y + activeGrenade.dy;
+        
+        // Отскок от стен
+        if (map[Math.floor(activeGrenade.y) * mapWidth + Math.floor(nextX)] === 1) activeGrenade.dx *= -1;
+        if (map[Math.floor(nextY) * mapWidth + Math.floor(activeGrenade.x)] === 1) activeGrenade.dy *= -1;
+        
+        activeGrenade.x += activeGrenade.dx;
+        activeGrenade.y += activeGrenade.dy;
+
+        if (activeGrenade.timer <= 0) {
+            explodeGrenade(activeGrenade.x, activeGrenade.y);
+            activeGrenade = null;
+        }
+    }
+
+    if (grenadeExplosion) {
+        grenadeExplosion.timer--;
+        if (grenadeExplosion.timer <= 0) grenadeExplosion = null;
+    }
+
+    medkits.forEach(medkit => {
+        if (!medkit.active) return;
+        let dx = medkit.x - playerX; let dy = medkit.y - playerY;
+        if (Math.sqrt(dx*dx + dy*dy) < 0.4) {
+            medkit.active = false; playerHP += 10;
+            setTimeout(() => medkit.active = true, 7000);
+        }
+    });
+
+    if (isShooting) {
+        shootTimer++;
+        let cooldown = (currentWeapon === "LASER") ? 1 : (currentWeapon === "RIFLE" ? 2 : 8);
+        if (shootTimer > cooldown) {
+            isShooting = false;
+            if ((currentWeapon === "RIFLE" || currentWeapon === "LASER") && triggerHeld) shoot(); 
+        }
+    }
+
+    checkAutoTarget();
+
+    let activeEnemies = 0;
+    enemies.forEach(enemy => {
+        if (enemy.dead) return;
+        activeEnemies++;
+
+        let dx = playerX - enemy.x;
+        let dy = playerY - enemy.y;
+        let dist = Math.sqrt(dx*dx + dy*dy);
+
+        let baseAngle = Math.atan2(dy, dx);
+        let edx = Math.cos(baseAngle);
+        let edy = Math.sin(baseAngle);
+
+        let speed = (dist < 4) ? 0.028 : 0.022; 
+        
+        let targetX = enemy.x + edx * speed;
+        let targetY = enemy.y + edy * speed;
+
+        let checkRadius = 0.35; 
+        let canMoveX = map[Math.floor(enemy.y) * mapWidth + Math.floor(targetX + Math.sign(edx)*checkRadius)] !== 1;
+        let canMoveY = map[Math.floor(targetY + Math.sign(edy)*checkRadius) * mapWidth + Math.floor(enemy.x)] !== 1;
+
+        if (canMoveX) enemy.x = targetX;
+        else enemy.y += (dy > 0 ? 1 : -1) * speed; 
+
+        if (canMoveY) enemy.y = targetY;
+        else enemy.x += (dx > 0 ? 1 : -1) * speed;
+
+        if (dist < 0.5) {
+            enemy.attackAnim += 0.5; playerHP -= 0.4; if (playerHP < 0) playerHP = 0;
+        } else {
+            enemy.attackAnim += 0.15;
+        }
+    });
+
+    document.getElementById("hp").innerText = Math.floor(playerHP) + "%";
+    document.getElementById("enemy-count").innerText = activeEnemies;
+}
+
+function render() {
+    if (isPaused) return;
+
+    let horizon = canvas.height / 2 + camYOffset;
+
+    ctx.fillStyle = "rgb(80, 80, 80)"; ctx.fillRect(0, 0, canvas.width, horizon);
+    ctx.fillStyle = "rgb(45, 45, 45)"; ctx.fillRect(0, horizon, canvas.width, canvas.height - horizon);
+
+    for (let x = 0; x < numRays; x++) {
+        let cameraX = 2 * x / numRays - 1;
+        let rayDirX = dirX + planeX * cameraX;
+        let rayDirY = dirY + planeY * cameraX;
+
+        let mapX = Math.floor(playerX);
+        let mapY = Math.floor(playerY);
+
+        let deltaDistX = (rayDirX === 0) ? Infinity : Math.abs(1 / rayDirX);
+        let deltaDistY = (rayDirY === 0) ? Infinity : Math.abs(1 / rayDirY);
+        let sideDistX, sideDistY;
+        let stepX, stepY;
+        let hit = 0; let side;
+
+        if (rayDirX < 0) { stepX = -1; sideDistX = (playerX - mapX) * deltaDistX; } 
+        else { stepX = 1; sideDistX = (mapX + 1.0 - playerX) * deltaDistX; }
+        if (rayDirY < 0) { stepY = -1; sideDistY = (playerY - mapY) * deltaDistY; } 
+        else { stepY = 1; sideDistY = (mapY + 1.0 - playerY) * deltaDistY; }
+
+        while (hit === 0) {
+            if (sideDistX < sideDistY) { sideDistX += deltaDistX; mapX += stepX; side = 0; } 
+            else { sideDistY += deltaDistY; mapY += stepY; side = 1; }
+            if (map[mapY * mapWidth + mapX] === 1) hit = 1; 
+        }
+
+        let perpWallDist = (side === 0) ? (sideDistX - deltaDistX) : (sideDistY - deltaDistY);
+        zBuffer[x] = perpWallDist;
+
+        let wallHeight = Math.min(canvas.height * 2, canvas.height / perpWallDist);
+        let wallStart = horizon - wallHeight / 2;
+
+        ctx.fillStyle = (side === 0) ? "rgb(200, 200, 200)" : "rgb(135, 135, 135)";
+        ctx.fillRect(x, Math.max(0, wallStart), 1, Math.min(canvas.height, wallHeight));
+    }
+    
+    let sprites = [];
+    enemies.forEach(e => { if(!e.dead) sprites.push({ x: e.x, y: e.y, type: 'enemy', obj: e }); });
+    medkits.forEach(m => { if(m.active) sprites.push({ x: m.x, y: m.y, type: 'medkit', obj: m }); });
+    if (activeGrenade) sprites.push({ x: activeGrenade.x, y: activeGrenade.y, type: 'grenade', obj: activeGrenade });
+    if (grenadeExplosion) sprites.push({ x: grenadeExplosion.x, y: grenadeExplosion.y, type: 'explosion', obj: grenadeExplosion });
+
+    sprites.sort((a, b) => (Math.pow(b.x - playerX, 2) + Math.pow(b.y - playerY, 2)) - (Math.pow(a.x - playerX, 2) + Math.pow(a.y - playerY, 2)));
+
+    sprites.forEach(sprite => {
+        let spriteX = sprite.x - playerX; let spriteY = sprite.y - playerY;
+        let invDet = 1.0 / (planeX * dirY - dirX * planeY);
+        let transformX = invDet * (dirY * spriteX - dirX * spriteY);
+        let transformY = invDet * (-planeY * spriteX + planeX * spriteY);
+
+        if (transformY > 0.1) {
+            let spriteScreenX = Math.floor((numRays / 2) * (1 + transformX / transformY));
+            let spriteHeight = Math.abs(Math.floor(canvas.height / transformY));
+            let spriteWidth = spriteHeight * (sprite.type === 'medkit' || sprite.type === 'grenade' ? 0.4 : 0.7);
+
+            let drawStartX = Math.floor(spriteScreenX - spriteWidth / 2);
+            let drawEndX = Math.floor(spriteScreenX + spriteWidth / 2);
+            let yOffset = (sprite.type === 'medkit' || sprite.type === 'grenade') ? spriteHeight * 0.15 : -spriteHeight * 0.4;
+            if (sprite.type === 'explosion') yOffset = -spriteHeight * 0.1;
+            let drawStartY = Math.floor(horizon + yOffset);
+
+            for (let stripe = drawStartX; stripe < drawEndX; stripe++) {
+                if (stripe >= 0 && stripe < numRays && zBuffer[stripe] > transformY) {
+                    let relX = (stripe - drawStartX) / spriteWidth;
+
+                    for (let y = 0; y < ((sprite.type === 'medkit' || sprite.type === 'grenade') ? spriteHeight * 0.4 : spriteHeight); y++) {
+                        let screenY = drawStartY + y;
+                        if (screenY < 0 || screenY >= canvas.height) continue;
+
+                        let relY = y / ((sprite.type === 'medkit' || sprite.type === 'grenade') ? spriteHeight * 0.4 : spriteHeight);
+                        let drawPixel = false;
+                        let pixelColor = "#fff"; 
+
+                        if (sprite.type === 'enemy') {
+                            pixelColor = "rgb(240, 240, 240)";
+                            let headCX = 0.5, headCY = 0.18, headR = 0.08;
+                            let distToHead = Math.sqrt(Math.pow(relX - headCX, 2) + Math.pow(relY - headCY, 2));
+                            if (distToHead > headR - 0.015 && distToHead < headR + 0.005) drawPixel = true;
+
+                            if (relY > 0.17 && relY < 0.20 && (Math.abs(relX - 0.46) < 0.015 || Math.abs(relX - 0.54) < 0.015)) {
+                                drawPixel = true; pixelColor = "#ff0000";
+                            }
+                            if (relX > 0.48 && relX < 0.52 && relY >= 0.26 && relY <= 0.6) drawPixel = true;
+                            if (relY > 0.6 && relY < 0.95 && Math.abs((relX - 0.5) + (relY - 0.6) * 0.4) < 0.02) drawPixel = true;
+                            if (relY > 0.6 && relY < 0.95 && Math.abs((relX - 0.5) - (relY - 0.6) * 0.4) < 0.02) drawPixel = true;
+
+                            let leftFistOffset = Math.sin(sprite.obj.attackAnim) * 0.08;
+                            let rightFistOffset = Math.sin(sprite.obj.attackAnim + Math.PI) * 0.08;
+
+                            if (relY > 0.3 && relY < 0.45 && Math.abs((relX - 0.5) + (relY - 0.3) * 1.2) < 0.02) drawPixel = true;
+                            if (Math.sqrt(Math.pow(relX - 0.25, 2) + Math.pow(relY - (0.45 + leftFistOffset), 2)) < 0.07) {
+                                drawPixel = true; pixelColor = "#ff8888";
+                            }
+                            if (relY > 0.3 && relY < 0.45 && Math.abs((relX - 0.5) - (relY - 0.3) * 1.2) < 0.02) drawPixel = true;
+                            if (Math.sqrt(Math.pow(relX - 0.75, 2) + Math.pow(relY - (0.45 + rightFistOffset), 2)) < 0.07) {
+                                drawPixel = true; pixelColor = "#ff8888";
+                            }
+                        } else if (sprite.type === 'medkit') {
+                            pixelColor = "#ffffff"; drawPixel = true;
+                            if ((relX > 0.4 && relX < 0.6 && relY > 0.2 && relY < 0.8) || (relX > 0.2 && relX < 0.8 && relY > 0.4 && relY < 0.6)) {
+                                pixelColor = "#ff0000";
+                            }
+                        } else if (sprite.type === 'grenade') {
+                            // Отрисовка спрайта гранаты круглым
+                            let distToCenter = Math.sqrt(Math.pow(relX - 0.5, 2) + Math.pow(relY - 0.5, 2));
+                            if (distToCenter < 0.35) { drawPixel = true; pixelColor = "#557733"; }
+                            else if (distToCenter < 0.45 && relY < 0.3) { drawPixel = true; pixelColor = "#888888"; } // Чека
+                        } else if (sprite.type === 'explosion') {
+                            // Вспышка взрыва
+                            let distToCenter = Math.sqrt(Math.pow(relX - 0.5, 2) + Math.pow(relY - 0.5, 2));
+                            if (distToCenter < 0.5) {
+                                drawPixel = true;
+                                pixelColor = distToCenter < 0.25 ? "#ffffff" : (distToCenter < 0.4 ? "#ffaa00" : "#ff3300");
+                            }
+                        }
+
+                        if (drawPixel) { ctx.fillStyle = pixelColor; ctx.fillRect(stripe, screenY, 1, 1); }
+                    }
+                }
+            }
+        }
+    });
+
+    drawWeapon();
+
+    if (playerHP <= 0) {
+        ctx.fillStyle = "rgba(255, 0, 0, 0.5)"; ctx.fillRect(0,0, canvas.width, canvas.height);
+        ctx.fillStyle = "#fff"; ctx.font = "20px monospace";
+        ctx.fillText("YOU DIED", canvas.width/2 - 45, canvas.height/2);
+        
+        // Автоматически открываем меню для бесплатного воскрешения
+        if (menuOverlay.style.display !== "flex") {
+            isPaused = true;
+            updateShopUI();
+            menuOverlay.style.display = "flex";
+        }
+    }
+}
+
+function drawWeapon() {
+    if (playerHP <= 0) return;
+    let bobX = (input.forward || input.backward || input.strafeLeft || input.strafeRight) ? Math.cos(walkCycle) * 5 : 0;
+    let bobY = Math.abs(camYOffset) * 0.6;
+    
+    if (isShooting && shootTimer < 2 && currentWeapon !== "GRENADE") {
+        ctx.fillStyle = (currentWeapon === "LASER") ? "#00ffff" : ((currentWeapon === "RIFLE") ? "#ffdd55" : "#ffaa00");
+        ctx.beginPath();
+        let flashRadius = (currentWeapon === "LASER") ? 10 : ((currentWeapon === "RIFLE") ? 13 : 20);
+        let flashY = canvas.height - 70;
+        ctx.arc(canvas.width / 2 + bobX, flashY + bobY, flashRadius, 0, Math.PI * 2);
+        ctx.fill();
+    }
+
+    ctx.save();
+    if (currentWeapon === "LASER") {
+        ctx.fillStyle = "#112233";
+        ctx.fillRect(canvas.width / 2 - 6 + bobX, canvas.height - 75 + bobY, 12, 50);
+        ctx.fillStyle = "#00ffff"; 
+        ctx.fillRect(canvas.width / 2 - 2 + bobX, canvas.height - 82 + bobY, 4, 30);
+        ctx.fillStyle = "#334455";
+        ctx.fillRect(canvas.width / 2 - 10 + bobX, canvas.height - 40 + bobY, 20, 40);
+    } else if (currentWeapon === "RIFLE") {
+        ctx.fillStyle = "#333";
+        ctx.fillRect(canvas.width / 2 - 4 + bobX, canvas.height - 65 + bobY, 8, 40);
+        ctx.fillStyle = "#222";
+        ctx.fillRect(canvas.width / 2 - 2 + bobX, canvas.height - 75 + bobY, 4, 15);
+        ctx.fillStyle = "#555";
+        ctx.fillRect(canvas.width / 2 - 8 + bobX, canvas.height - 35 + bobY, 16, 40);
+    } else if (currentWeapon === "GRENADE") {
+        // Отрисовка гранаты в руке игрока
+        if (!isShooting) {
+            ctx.fillStyle = "#557733";
+            ctx.beginPath();
+            ctx.arc(canvas.width / 2 + 20 + bobX, canvas.height - 40 + bobY, 14, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = "#777";
+            ctx.fillRect(canvas.width / 2 + 16 + bobX, canvas.height - 58 + bobY, 8, 6);
+        }
+    } else {
+        ctx.fillStyle = "#444"; 
+        ctx.fillRect(canvas.width / 2 - 12 + bobX, canvas.height - 45 + bobY, 24, 50);
+        ctx.fillStyle = "#222"; 
+        ctx.fillRect(canvas.width / 2 - 5 + bobX, canvas.height - 58 + bobY, 4, 20);
+        ctx.fillRect(canvas.width / 2 + 1 + bobX, canvas.height - 58 + bobY, 4, 20);
+    }
+    ctx.restore();
+}
+
+function gameLoop() {
+    update();
+    render();
+    requestAnimationFrame(gameLoop);
+}
+
+gameLoop();
+</script>
+</body>
+</html>
